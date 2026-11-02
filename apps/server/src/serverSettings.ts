@@ -392,6 +392,11 @@ export class ServerSettingsService extends Context.Service<
 
     /** Subscribe before reading a snapshot to retain changes before lazy stream startup. */
     readonly subscribeChanges: Effect.Effect<Stream.Stream<ServerSettings>, never, Scope.Scope>;
+
+    /** Maps live projects to repository canonical keys so shared override entries apply. */
+    readonly setProjectRepositoryKeys: (
+      keys: ReadonlyMap<ProjectId, string>,
+    ) => Effect.Effect<void, ServerSettingsError>;
   }
 >()("t3/serverSettings/ServerSettingsService") {
   static readonly layerTest = (
@@ -456,6 +461,7 @@ const makeTest = Effect.fn("serverSettings.makeTest")(function* (
     withSettingsSnapshot: (use) =>
       writeSemaphore.withPermits(1)(getSettings.pipe(Effect.flatMap(use))),
     streamChanges: Stream.empty,
+    setProjectRepositoryKeys: () => Effect.void,
     subscribeChanges: Effect.succeed(Stream.empty),
   } satisfies ServerSettingsService["Service"];
 });
@@ -796,6 +802,25 @@ function fallbackTextGenerationProvider(
   return fallback === null ? settings : { ...settings, textGenerationModelSelection: fallback };
 }
 
+/** Repository canonical keys (`github.com/owner/repo`) contain a slash; project IDs never do. */
+export const isRepositoryOverrideKey = (key: string): boolean => key.includes("/");
+
+/** Layers each project's repository entry under its own entry, which wins per field. */
+function applyRepositoryOverrides(
+  settings: ServerSettings,
+  keys: ReadonlyMap<ProjectId, string>,
+): ServerSettings {
+  const overrides = settings.projectSettingsOverrides;
+  let next: Record<ProjectId, ProjectSettingsOverrides> | null = null;
+  for (const [projectId, key] of keys) {
+    const shared = overrides[key as ProjectId];
+    if (shared === undefined) continue;
+    next ??= { ...overrides };
+    next[projectId] = { ...shared, ...overrides[projectId] };
+  }
+  return next === null ? settings : { ...settings, projectSettingsOverrides: next };
+}
+
 const ATOMIC_SETTINGS_KEYS: ReadonlySet<string> = new Set([
   "backgroundActivity",
   "automaticGitFetchInterval",
@@ -936,9 +961,12 @@ const make = Effect.gen(function* () {
     summary: managedPolicy,
   } = yield* ManagedPolicy.ManagedPolicy;
   // Locks are laid over every settings value that leaves this service, never persisted.
+  let projectRepositoryKeys: ReadonlyMap<ProjectId, string> = new Map();
   const toEffective = (settings: ServerSettings) =>
     resolveTextGenerationProvider(
-      managedProviders.applyLimits(managed.applyLocks(settings)),
+      managedProviders.applyLimits(
+        managed.applyLocks(applyRepositoryOverrides(settings, projectRepositoryKeys)),
+      ),
       managedProviders.isDriverAllowed,
     );
   const writeSemaphore = yield* Semaphore.make(1);
@@ -1757,6 +1785,28 @@ const make = Effect.gen(function* () {
         Effect.map((subscription) => Stream.fromSubscription(subscription)),
       );
     },
+    setProjectRepositoryKeys: Effect.fn("ServerSettingsService.setProjectRepositoryKeys")(
+      function* (keys) {
+        const previous = projectRepositoryKeys;
+        if (
+          keys.size === previous.size &&
+          [...keys].every(([projectId, key]) => previous.get(projectId) === key)
+        ) {
+          return;
+        }
+        // Under the write lock, like every other emit, so the change pairs with its secrets.
+        yield* writeSemaphore.withPermits(1)(
+          Effect.gen(function* () {
+            projectRepositoryKeys = keys;
+            materialized = null;
+            const source = yield* getSettingsFromCache;
+            if (Object.keys(source.projectSettingsOverrides).some(isRepositoryOverrideKey)) {
+              yield* emitChange(yield* getMaterializedSettings);
+            }
+          }),
+        );
+      },
+    ),
   } satisfies ServerSettingsService["Service"];
 });
 
