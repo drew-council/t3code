@@ -7006,6 +7006,17 @@
       }
     ]
   ],
+  "cbd454b3726e8ffc": "Hide generated files",
+  "7091fd1e6cceb82b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " hidden generated file"],
+        "other": ["Show ", ["count"], " hidden generated files"]
+      }
+    ]
+  ],
   "af9108e599eef9ba": "Dateibaum ausblenden",
   "58087f17fa326f0f": "Dateibaum anzeigen",
   "0940e342864b9ff4": "Verfolgte Änderungen werden angezeigt. Nicht verfolgte Änderungen konnten nicht geladen werden. Aktualisiere, um es erneut zu versuchen.",
@@ -7022,17 +7033,19 @@
   "89a9b0978998f956": "Leerer Inhalt.",
   "86baff2955934c9e": "Keine Nettoänderungen in dieser Auswahl.",
   "0c034466ee848dbd": "Für diese Auswahl ist kein Patch verfügbar.",
-  "3305c46717f8dac4": [
+  "2a06df13f8c3ab5d": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " Testdatei ausgeblendet"],
-        "other": [["count"], " Testdateien ausgeblendet"]
+        "one": [["count"], " file hidden"],
+        "other": [["count"], " files hidden"]
       }
     ]
   ],
   "311f529785cd0043": "Testdateien anzeigen",
+  "8948295c8370963a": "Show generated files",
+  "d8d3790d7daaad0c": "Ausgeblendete Dateien anzeigen",
   "5b7b7366f302e12a": "Größe der Änderungsdateien anpassen",
   "9223c987b1aa4fd1": ["Dateien: ", ["section"]],
   "3e9ddb26c2c59bcc": "Änderungen",

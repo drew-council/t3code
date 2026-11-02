@@ -6933,6 +6933,17 @@
       }
     ]
   ],
+  "cbd454b3726e8ffc": "Hide generated files",
+  "7091fd1e6cceb82b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " hidden generated file"],
+        "other": ["Show ", ["count"], " hidden generated files"]
+      }
+    ]
+  ],
   "af9108e599eef9ba": "Ocultar árvore de arquivos",
   "58087f17fa326f0f": "Mostrar árvore de arquivos",
   "0940e342864b9ff4": "Mostrando alterações rastreadas. Não foi possível carregar as alterações não rastreadas. Atualize para tentar novamente.",
@@ -6949,17 +6960,19 @@
   "89a9b0978998f956": "Conteúdo vazio.",
   "86baff2955934c9e": "Nenhuma alteração líquida nesta seleção.",
   "0c034466ee848dbd": "Nenhum patch disponível para esta seleção.",
-  "3305c46717f8dac4": [
+  "2a06df13f8c3ab5d": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " arquivo de teste oculto"],
-        "other": [["count"], " arquivos de teste ocultos"]
+        "one": [["count"], " file hidden"],
+        "other": [["count"], " files hidden"]
       }
     ]
   ],
   "311f529785cd0043": "Mostrar arquivos de teste",
+  "8948295c8370963a": "Show generated files",
+  "d8d3790d7daaad0c": "Mostrar arquivos ocultos",
   "5b7b7366f302e12a": "Redimensionar arquivos de Alterações",
   "9223c987b1aa4fd1": ["Arquivos de ", ["section"]],
   "3e9ddb26c2c59bcc": "Alterações",

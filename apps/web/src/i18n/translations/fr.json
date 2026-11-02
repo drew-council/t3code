@@ -6979,6 +6979,17 @@
       }
     ]
   ],
+  "cbd454b3726e8ffc": "Hide generated files",
+  "7091fd1e6cceb82b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " hidden generated file"],
+        "other": ["Show ", ["count"], " hidden generated files"]
+      }
+    ]
+  ],
   "af9108e599eef9ba": "Masquer l’arborescence",
   "58087f17fa326f0f": "Afficher l’arborescence",
   "0940e342864b9ff4": "Affichage des modifications suivies. Impossible de charger les modifications non suivies. Actualisez pour réessayer.",
@@ -6995,17 +7006,19 @@
   "89a9b0978998f956": "Contenu vide.",
   "86baff2955934c9e": "Aucune modification nette dans cette sélection.",
   "0c034466ee848dbd": "Aucun patch disponible pour cette sélection.",
-  "3305c46717f8dac4": [
+  "2a06df13f8c3ab5d": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " fichier de test masqué"],
-        "other": [["count"], " fichiers de test masqués"]
+        "one": [["count"], " file hidden"],
+        "other": [["count"], " files hidden"]
       }
     ]
   ],
   "311f529785cd0043": "Afficher les fichiers de test",
+  "8948295c8370963a": "Show generated files",
+  "d8d3790d7daaad0c": "Afficher les fichiers masqués",
   "5b7b7366f302e12a": "Redimensionner les fichiers modifiés",
   "9223c987b1aa4fd1": ["Fichiers : ", ["section"]],
   "3e9ddb26c2c59bcc": "Modifications",

@@ -6870,6 +6870,17 @@
       }
     ]
   ],
+  "cbd454b3726e8ffc": "Hide generated files",
+  "7091fd1e6cceb82b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " hidden generated file"],
+        "other": ["Show ", ["count"], " hidden generated files"]
+      }
+    ]
+  ],
   "af9108e599eef9ba": "Dölj filträd",
   "58087f17fa326f0f": "Visa filträd",
   "0940e342864b9ff4": "Visar spårade ändringar. Ospårade ändringar kunde inte läsas in. Uppdatera för att försöka igen.",
@@ -6886,17 +6897,19 @@
   "89a9b0978998f956": "Tomt innehåll.",
   "86baff2955934c9e": "Inga nettoändringar i den här markeringen.",
   "0c034466ee848dbd": "Ingen patch tillgänglig för den här markeringen.",
-  "3305c46717f8dac4": [
+  "2a06df13f8c3ab5d": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " testfil dold"],
-        "other": [["count"], " testfiler dolda"]
+        "one": [["count"], " file hidden"],
+        "other": [["count"], " files hidden"]
       }
     ]
   ],
   "311f529785cd0043": "Visa testfiler",
+  "8948295c8370963a": "Show generated files",
+  "d8d3790d7daaad0c": "Visa dolda filer",
   "5b7b7366f302e12a": "Ändra storlek på ändrade filer",
   "9223c987b1aa4fd1": [["section"], "-filer"],
   "3e9ddb26c2c59bcc": "Ändringar",

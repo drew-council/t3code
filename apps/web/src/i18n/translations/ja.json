@@ -6583,6 +6583,17 @@
       }
     ]
   ],
+  "cbd454b3726e8ffc": "Hide generated files",
+  "7091fd1e6cceb82b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " hidden generated file"],
+        "other": ["Show ", ["count"], " hidden generated files"]
+      }
+    ]
+  ],
   "af9108e599eef9ba": "ファイルツリーを非表示",
   "58087f17fa326f0f": "ファイルツリーを表示",
   "0940e342864b9ff4": "追跡中の変更を表示しています。未追跡の変更を読み込めませんでした。更新して再試行してください。",
@@ -6599,16 +6610,19 @@
   "89a9b0978998f956": "内容が空です。",
   "86baff2955934c9e": "この選択には正味の変更がありません。",
   "0c034466ee848dbd": "この選択に使用できるパッチがありません。",
-  "3305c46717f8dac4": [
+  "2a06df13f8c3ab5d": [
     [
       "count",
       "plural",
       {
-        "other": [["count"], " 個のテストファイルを非表示"]
+        "one": [["count"], " file hidden"],
+        "other": [["count"], " files hidden"]
       }
     ]
   ],
   "311f529785cd0043": "テストファイルを表示",
+  "8948295c8370963a": "Show generated files",
+  "d8d3790d7daaad0c": "非表示のファイルを表示",
   "5b7b7366f302e12a": "変更ファイル一覧のサイズを変更",
   "9223c987b1aa4fd1": [["section"], " のファイル"],
   "3e9ddb26c2c59bcc": "変更",

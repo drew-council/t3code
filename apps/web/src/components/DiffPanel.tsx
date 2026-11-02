@@ -27,6 +27,7 @@ import {
   ChevronRightIcon,
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
+  FileCogIcon,
 } from "lucide-react";
 import * as Schema from "effect/Schema";
 import { memo, type MouseEvent, useContext, useEffect, useRef, useState } from "react";
@@ -149,6 +150,8 @@ import {
   type TurnDiffSection,
 } from "@t3tools/client-runtime/state/thread-repositories";
 import { useOpenLink } from "../browser/useOpenLink";
+
+import { useHideGeneratedFiles, useIsGeneratedFile } from "./diffs/useGeneratedFiles";
 
 type DiffThemeType = "light" | "dark";
 const AUTOMATIC_BASE_REF = "__automatic_base_ref__";
@@ -301,6 +304,7 @@ export default function DiffPanel({
     Schema.Boolean,
   );
   const [hideTestFiles, setHideTestFiles] = useHideTestFiles();
+  const [hideGeneratedFiles, setHideGeneratedFiles] = useHideGeneratedFiles();
   const [baseRefQuery, setBaseRefQuery] = useState("");
   const [baseRefPickerOpen, setBaseRefPickerOpen] = useState(false);
   // The open commit menu keeps the list it opened with, so rows do not move under the pointer.
@@ -948,13 +952,20 @@ export default function DiffPanel({
     return { ...entry, fileKey: `${pathKey}:${occurrence}` };
   });
   const diffFileKeys = renderableFileEntries.map((file) => file.fileKey);
-  const testFileCount = renderableFiles.filter((file) =>
-    isTestChangedFile(resolveFileDiffPath(file)),
-  ).length;
+  const renderablePaths = renderableFiles.map(resolveFileDiffPath);
+  const isGeneratedFile = useIsGeneratedFile({
+    environmentId: activeThread?.environmentId,
+    cwd: activeCwd,
+    paths: renderablePaths,
+  });
+  const testFileCount = renderablePaths.filter(isTestChangedFile).length;
+  const generatedFileCount = renderablePaths.filter(isGeneratedFile).length;
   // Hiding is display-only: lazy loading indexes into the full list. A requested file stays visible.
   const isFileShown = (file: FileDiffMetadata) => {
     const path = resolveFileDiffPath(file);
-    return !hideTestFiles || path === selectedFilePath || !isTestChangedFile(path);
+    if (path === selectedFilePath) return true;
+    if (hideTestFiles && isTestChangedFile(path)) return false;
+    return !hideGeneratedFiles || !isGeneratedFile(path);
   };
   const shownFileEntries = renderableFileEntries.filter(({ fileDiff }) => isFileShown(fileDiff));
   const shownFileKeys = shownFileEntries.map((file) => file.fileKey);
@@ -1807,6 +1818,32 @@ export default function DiffPanel({
             <FlaskConicalOffIcon className="size-3.5" />
           </SharedTooltipTrigger>
         )}
+        {generatedFileCount > 0 && (
+          <SharedTooltipTrigger
+            render={
+              <Toggle
+                aria-label={gt`Hide generated files`}
+                variant="ghost"
+                size="sm"
+                pressed={hideGeneratedFiles}
+                onPressedChange={(pressed) => setHideGeneratedFiles(Boolean(pressed))}
+              />
+            }
+            label={
+              hideGeneratedFiles
+                ? gt`${plural(
+                    { count: generatedFileCount },
+                    {
+                      one: part`Show ${{ count: generatedFileCount }} hidden generated file`,
+                      other: part`Show ${{ count: generatedFileCount }} hidden generated files`,
+                    },
+                  )}`
+                : gt`Hide generated files`
+            }
+          >
+            <FileCogIcon className="size-3.5" />
+          </SharedTooltipTrigger>
+        )}
         {diffFileKeys.length > 0 && (
           <SharedTooltipTrigger
             render={
@@ -1907,19 +1944,24 @@ export default function DiffPanel({
                   </p>
                 </div>
               )
-            ) : shownFileEntries.length === 0 && testFileCount > 0 ? (
+            ) : shownFileEntries.length === 0 && renderableFileEntries.length > 0 ? (
               <div className="flex h-full flex-wrap items-center justify-center gap-2 px-3 py-2 text-xs text-muted-foreground/70">
                 <p>
                   {gt`${plural(
-                    { count: testFileCount },
+                    { count: renderableFileEntries.length },
                     {
-                      one: part`${{ count: testFileCount }} test file hidden`,
-                      other: part`${{ count: testFileCount }} test files hidden`,
+                      one: part`${{ count: renderableFileEntries.length }} file hidden`,
+                      other: part`${{ count: renderableFileEntries.length }} files hidden`,
                     },
                   )}`}
                 </p>
-                <InlineButton onClick={() => setHideTestFiles(false)}>
-                  {gt`Show test files`}
+                <InlineButton
+                  onClick={() => {
+                    setHideTestFiles(false);
+                    setHideGeneratedFiles(false);
+                  }}
+                >
+                  {gt`Show hidden files`}
                 </InlineButton>
               </div>
             ) : (lazySource || renderablePatch?.kind === "files") && !workerPoolReady ? (

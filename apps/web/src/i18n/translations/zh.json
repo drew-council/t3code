@@ -6297,6 +6297,17 @@
       }
     ]
   ],
+  "cbd454b3726e8ffc": "Hide generated files",
+  "7091fd1e6cceb82b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " hidden generated file"],
+        "other": ["Show ", ["count"], " hidden generated files"]
+      }
+    ]
+  ],
   "af9108e599eef9ba": "隐藏文件树",
   "58087f17fa326f0f": "显示文件树",
   "0940e342864b9ff4": "正在显示已跟踪的改动。无法加载未跟踪的改动。刷新以重试。",
@@ -6313,16 +6324,19 @@
   "89a9b0978998f956": "内容为空。",
   "86baff2955934c9e": "此选择没有净改动。",
   "0c034466ee848dbd": "此选择没有可用的补丁。",
-  "3305c46717f8dac4": [
+  "2a06df13f8c3ab5d": [
     [
       "count",
       "plural",
       {
-        "other": ["已隐藏 ", ["count"], " 个测试文件"]
+        "one": [["count"], " file hidden"],
+        "other": [["count"], " files hidden"]
       }
     ]
   ],
   "311f529785cd0043": "显示测试文件",
+  "8948295c8370963a": "Show generated files",
+  "d8d3790d7daaad0c": "显示隐藏的文件",
   "5b7b7366f302e12a": "调整“改动”文件区的宽度",
   "9223c987b1aa4fd1": [["section"], " 文件"],
   "3e9ddb26c2c59bcc": "改动",

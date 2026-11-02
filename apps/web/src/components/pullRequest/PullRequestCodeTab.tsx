@@ -49,6 +49,7 @@ import {
   TriangleAlertIcon,
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
+  FileCogIcon,
 } from "lucide-react";
 import { RegistryContext, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -165,6 +166,7 @@ import {
 import { changeRequestTermKind } from "./changeRequestTerm";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { TooltipPath } from "../ui/tooltip";
+import { useHideGeneratedFiles, useIsGeneratedFile } from "../diffs/useGeneratedFiles";
 
 interface ReviewAnnotationGroup {
   readonly threads: ReadonlyArray<PullRequestReviewThread>;
@@ -520,6 +522,7 @@ function PullRequestCodeTab({
     Schema.Boolean,
   );
   const [hideTestFiles, setHideTestFiles] = useHideTestFiles();
+  const [hideGeneratedFiles, setHideGeneratedFiles] = useHideGeneratedFiles();
   const [selectedLines, setSelectedLines] = useState<{
     id: string;
     range: SelectedLineRange;
@@ -820,23 +823,30 @@ function PullRequestCodeTab({
         )
       : undefined;
   const pendingLinkPath = linkFile ? resolveFileDiffPath(linkFile) : null;
-  // The linked file stays shown past the test-file filter after the link settles.
+  // The linked file stays shown past the hidden-file filters after the link settles.
   const [revealedLink, setRevealedLink] = useState<{
     readonly scope: string;
     readonly path: string;
   } | null>(null);
   const linkPath = pendingLinkPath ?? (revealedLink?.scope === scopeKey ? revealedLink.path : null);
-  const testFileCount = loadedFiles.filter((file) =>
-    isTestChangedFile(resolveFileDiffPath(file)),
-  ).length;
-  // A requested file stays visible so a jump to a hidden test still lands.
-  const files = hideTestFiles
-    ? loadedFiles.filter((file) => {
-        const path = resolveFileDiffPath(file);
-        return path === revealRequest?.path || path === linkPath || !isTestChangedFile(path);
-      })
-    : loadedFiles;
-  const hiddenTestFileCount = loadedFiles.length - files.length;
+  const loadedPaths = loadedFiles.map(resolveFileDiffPath);
+  const isGeneratedFile = useIsGeneratedFile({
+    environmentId,
+    cwd: detail.workspaceRoot,
+    paths: loadedPaths,
+  });
+  const testFileCount = loadedPaths.filter(isTestChangedFile).length;
+  const generatedFileCount = loadedPaths.filter(isGeneratedFile).length;
+  // A requested file stays visible so a jump to a hidden file still lands.
+  const isHiddenPath = (path: string) =>
+    path !== revealRequest?.path &&
+    path !== linkPath &&
+    ((hideTestFiles && isTestChangedFile(path)) || (hideGeneratedFiles && isGeneratedFile(path)));
+  const files =
+    hideTestFiles || hideGeneratedFiles
+      ? loadedFiles.filter((file) => !isHiddenPath(resolveFileDiffPath(file)))
+      : loadedFiles;
+  const hiddenFileCount = loadedFiles.length - files.length;
   const nextCursor = loadedSlices.at(-1)?.nextCursor ?? null;
   const draftFile =
     draft === null
@@ -1486,15 +1496,17 @@ function PullRequestCodeTab({
   );
 
   const scopeLabel = selectedCommit ? selectedCommit.messageHeadline : gt`All commits`;
+  // Generated files hide by default, so the host's counts stand until one is loaded.
+  const hidingFiles = hideTestFiles || (hideGeneratedFiles && generatedFileCount > 0);
   const reportedFileCount = selectedCommit ? selectedCommit.changedFiles : detail.changedFiles;
-  const scopeFileCount = hideTestFiles ? 0 : (reportedFileCount ?? 0);
+  const scopeFileCount = hidingFiles ? 0 : (reportedFileCount ?? 0);
   const fileCount = Math.max(scopeFileCount, files.length);
   const fileCountSuffix =
     nextCursor !== null && (scopeFileCount === 0 || scopeFileCount < fileCount) ? "+" : "";
   const usePullRequestViewedCount =
     viewedFilesStore === "host" &&
     commit === null &&
-    !hideTestFiles &&
+    !hidingFiles &&
     filesViewed.viewedCount <= fileCount;
   const viewedCount = usePullRequestViewedCount
     ? filesViewed.viewedCount
@@ -1505,13 +1517,13 @@ function PullRequestCodeTab({
     viewedCount < filesViewed.viewedCount
       ? "+"
       : "";
-  const hiddenTestFilesLabel =
-    hiddenTestFileCount > 0
+  const hiddenFilesLabel =
+    hiddenFileCount > 0
       ? gt`${plural(
-          { count: hiddenTestFileCount },
+          { count: hiddenFileCount },
           {
-            one: part`${{ count: hiddenTestFileCount }} test file hidden`,
-            other: part`${{ count: hiddenTestFileCount }} test files hidden`,
+            one: part`${{ count: hiddenFileCount }} file hidden`,
+            other: part`${{ count: hiddenFileCount }} files hidden`,
           },
         )}`
       : null;
@@ -1595,7 +1607,7 @@ function PullRequestCodeTab({
               )}`}
               {fileCountSuffix}
             </span>
-            {hiddenTestFilesLabel !== null && (files.length > 0 || nextCursor !== null) ? (
+            {hiddenFilesLabel !== null && (files.length > 0 || nextCursor !== null) ? (
               <span className="hidden items-center gap-1.5 @2xl:flex">
                 <span aria-hidden className="text-muted-foreground/50">
                   ·
@@ -1604,9 +1616,12 @@ function PullRequestCodeTab({
                   type="button"
                   size="xs"
                   variant="link"
-                  onClick={() => setHideTestFiles(false)}
+                  onClick={() => {
+                    setHideTestFiles(false);
+                    setHideGeneratedFiles(false);
+                  }}
                 >
-                  {hiddenTestFilesLabel}
+                  {hiddenFilesLabel}
                 </Button>
               </span>
             ) : null}
@@ -1863,6 +1878,22 @@ function PullRequestCodeTab({
             <FlaskConicalOffIcon className="size-3.5" />
           </SharedTooltipTrigger>
         ) : null}
+        {generatedFileCount > 0 ? (
+          <SharedTooltipTrigger
+            render={
+              <Toggle
+                aria-label={gt`Hide generated files`}
+                variant="ghost"
+                size="sm"
+                pressed={hideGeneratedFiles}
+                onPressedChange={(pressed) => setHideGeneratedFiles(Boolean(pressed))}
+              />
+            }
+            label={hideGeneratedFiles ? gt`Show generated files` : gt`Hide generated files`}
+          >
+            <FileCogIcon className="size-3.5" />
+          </SharedTooltipTrigger>
+        ) : null}
         {fileKeys.length > 0 ? (
           <SharedTooltipTrigger
             render={
@@ -2001,11 +2032,18 @@ function PullRequestCodeTab({
   }
 
   if (items.length === 0 && nextCursor === null) {
-    if (hiddenTestFilesLabel !== null && files.length === 0) {
+    if (hiddenFilesLabel !== null && files.length === 0) {
       return withToolbar(
         <div className="flex flex-wrap items-center gap-2 px-4 py-5 text-sm text-muted-foreground">
-          <p>{hiddenTestFilesLabel}</p>
-          <InlineButton onClick={() => setHideTestFiles(false)}>{gt`Show test files`}</InlineButton>
+          <p>{hiddenFilesLabel}</p>
+          <InlineButton
+            onClick={() => {
+              setHideTestFiles(false);
+              setHideGeneratedFiles(false);
+            }}
+          >
+            {gt`Show hidden files`}
+          </InlineButton>
         </div>,
       );
     }
