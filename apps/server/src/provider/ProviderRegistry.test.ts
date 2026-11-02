@@ -472,6 +472,7 @@ function makeMutableServerSettingsService(
           Effect.map((subscription) => Stream.fromSubscription(subscription)),
         );
       },
+      setProjectRepositoryKeys: () => Effect.void,
     } satisfies ServerSettingsModule.ServerSettingsService["Service"];
   });
 }

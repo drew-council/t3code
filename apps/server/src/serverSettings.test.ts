@@ -229,6 +229,81 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("layers repository-keyed overrides under project entries without saving them", () =>
+    Effect.gen(function* () {
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const repo = "github.com/acme/app";
+      const projectA = ProjectId.make("project-a");
+      const projectB = ProjectId.make("project-b");
+      const onDisk = {
+        [repo]: { defaultAutoPull: true, defaultThreadEnvMode: "worktree" as const },
+        [projectA]: { defaultThreadEnvMode: "local" as const },
+      };
+      yield* fs.writeFileString(
+        config.settingsPath,
+        JSON.stringify({ projectSettingsFolded: true, projectSettingsOverrides: onDisk }),
+      );
+
+      yield* service.setProjectRepositoryKeys(
+        new Map([
+          [projectA, repo],
+          [projectB, repo],
+        ]),
+      );
+      const settings = yield* service.getSettings;
+
+      assert.deepEqual(settings.projectSettingsOverrides[projectA], {
+        defaultAutoPull: true,
+        defaultThreadEnvMode: "local",
+      });
+      assert.deepEqual(settings.projectSettingsOverrides[projectB], onDisk[repo]);
+      yield* service.updateSettings({ defaultAutoPull: false });
+      const persisted = JSON.parse(yield* fs.readFileString(config.settingsPath));
+      assert.deepEqual(persisted.projectSettingsOverrides, onDisk);
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
+  // server.ts clears MCP startup failures by diffing each project's entry across these changes.
+  it.effect(
+    "broadcasts a repository-keyed MCP server edit as a change to each mapped project",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const service = yield* ServerSettingsModule.ServerSettingsService;
+          const repo = ProjectId.make("github.com/acme/app");
+          const project = ProjectId.make("project-a");
+          const tracker = (url: string) => ({
+            enabled: true,
+            transport: { type: "http" as const, url, headers: [] },
+          });
+          const trackerUrl = (settings: ServerSettings) => {
+            const transport =
+              settings.projectSettingsOverrides[project]?.mcpServers?.tracker?.transport;
+            return transport?.type === "http" ? transport.url : undefined;
+          };
+          yield* service.updateSettings({
+            projectSettingsOverrides: {
+              [repo]: { mcpServers: { tracker: tracker("https://a.example/mcp") } },
+            },
+          });
+
+          const changes = yield* service.subscribeChanges;
+          yield* service.setProjectRepositoryKeys(new Map([[project, repo]]));
+          yield* service.updateSettings({
+            projectSettingsOverrides: {
+              [repo]: { mcpServers: { tracker: tracker("https://b.example/mcp") } },
+            },
+          });
+          const [mapped, edited] = yield* Stream.runCollect(Stream.take(changes, 2));
+
+          assert.equal(trackerUrl(mapped!), "https://a.example/mcp");
+          assert.equal(trackerUrl(edited!), "https://b.example/mcp");
+        }),
+      ).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("stores no secret provider of an unloaded kind or with a config its kind rejects", () =>
     Effect.gen(function* () {
       const service = yield* ServerSettingsModule.ServerSettingsService;
