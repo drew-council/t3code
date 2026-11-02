@@ -226,6 +226,7 @@ const detail: PullRequestDetailView = {
 
 function setup({ paged }: { paged: boolean }) {
   window.localStorage.removeItem("t3code.diffHideTestFiles");
+  window.localStorage.removeItem("t3code.diffHideGeneratedFiles");
   __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
   mocks.paged = paged;
   mocks.shortPages = false;
@@ -409,7 +410,8 @@ it("keeps an unfinished inline comment when a background refresh changes another
   mocks.refreshed = true;
   await screen.rerender(reviewTab(1));
 
-  await expect.element(screen.getByText("4 files", { exact: true })).toBeVisible();
+  // early-2.generated.ts stays hidden by default.
+  await expect.element(screen.getByText("3 files", { exact: true })).toBeVisible();
   await expect.element(input()).toHaveValue("Unsent review note");
 });
 
@@ -472,14 +474,15 @@ it("keeps an unsent reply to a review conversation when a background refresh cha
   mocks.refreshed = true;
   await screen.rerender(reviewTab(1));
 
-  await expect.element(screen.getByText("4 files", { exact: true })).toBeVisible();
+  // early-2.generated.ts stays hidden by default.
+  await expect.element(screen.getByText("3 files", { exact: true })).toBeVisible();
   await expect.element(input()).toHaveValue("Unsent reply");
 
   // A reply the user cancelled stays closed through the next refresh.
   await screen.getByRole("button", { name: "Cancel", exact: true }).click();
   mocks.refreshed = false;
   await screen.rerender(reviewTab(2));
-  await expect.element(screen.getByText("3 files", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("2 files", { exact: true })).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "Reply", exact: true })).toBeVisible();
   await expect.element(input()).not.toBeInTheDocument();
 });
@@ -543,7 +546,8 @@ it("keeps an unsaved edit to a review comment when a background refresh changes 
   mocks.refreshed = true;
   await screen.rerender(reviewTab(1));
 
-  await expect.element(screen.getByText("4 files", { exact: true })).toBeVisible();
+  // early-2.generated.ts stays hidden by default.
+  await expect.element(screen.getByText("3 files", { exact: true })).toBeVisible();
   await expect.element(input()).toHaveValue("Please rename this to total.");
 });
 

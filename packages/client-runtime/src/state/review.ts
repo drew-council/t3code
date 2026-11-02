@@ -202,6 +202,11 @@ export function createReviewEnvironmentAtoms<R, E>(
       registry: AtomRegistry.AtomRegistry,
       target: Parameters<typeof diffPreview>[0],
     ) => registry.update(userRefreshes(previewKey(target)), (count) => count + 1),
+    generatedPaths: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:review:generated-paths",
+      tag: WS_METHODS.reviewGetGeneratedPaths,
+      staleTimeMs: 60_000,
+    }),
     diffFilePatch: createEnvironmentQueryAtomFamily(runtime, {
       label: "environment-data:review:diff-file-patch",
       staleTimeMs: 5 * 60_000,
