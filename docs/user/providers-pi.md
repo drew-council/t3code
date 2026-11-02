@@ -24,7 +24,9 @@ Run your existing [Pi](https://pi.dev) (**0.84.3+**, Node.js **22.19+**) install
 - **Auto-accept edits**: Allows verified workspace edits by Pi's built-in edit and write tools. Other edits, commands, and extension tools ask for approval.
 - **Full access**: Allows all tool calls without prompts.
 
-**Auto** is not supported (behaves as Supervised). Changing modes restarts the Pi session and resumes the same conversation. Note that permissions govern Pi tool calls—not an OS sandbox.
+Pi has no built-in AI approval reviewer, so **Auto** is hidden by default. Threads that already stored Auto behave as Supervised. If a Pi extension reviews risky tool calls itself, turn on **Auto mode uses extension review** in the Pi provider settings. Auto then appears for Pi and adds no T3 Code prompts; your extension's own blocks and confirm dialogs still apply. Without such an extension, Auto runs tools unchecked.
+
+Changing modes restarts the Pi session and resumes the same conversation. Note that permissions govern Pi tool calls—not an OS sandbox.
 
 ## Troubleshooting
 
