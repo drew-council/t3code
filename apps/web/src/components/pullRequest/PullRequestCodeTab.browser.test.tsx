@@ -199,6 +199,7 @@ const detail: PullRequestDetailView = {
 
 function setup({ paged }: { paged: boolean }) {
   window.localStorage.removeItem("t3code.diffHideTestFiles");
+  window.localStorage.removeItem("t3code.diffHideGeneratedFiles");
   __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
   mocks.paged = paged;
   mocks.shortPages = false;
@@ -254,8 +255,8 @@ it("can show test files again from the narrow Code tab empty state", async () =>
   await using screen = await render(tab(0), { container });
   await screen.getByRole("button", { name: "Hide test files", exact: true }).click();
 
-  await expect.element(screen.getByText("1 test file hidden", { exact: true })).toBeVisible();
-  await screen.getByRole("button", { name: "Show test files", exact: true }).click();
+  await expect.element(screen.getByText("1 file hidden", { exact: true })).toBeVisible();
+  await screen.getByRole("button", { name: "Show hidden files", exact: true }).click();
   await expect.element(screen.getByText("a.test.ts", { exact: true }).first()).toBeVisible();
 });
 
@@ -412,7 +413,8 @@ it("keeps a linked test file expanded when a refresh changes the rest of the dif
 
   mocks.refreshed = true;
   await screen.rerender(tab(1));
-  await expect.element(screen.getByText("4 files", { exact: true })).toBeVisible();
+  // early-2.generated.ts stays hidden by default.
+  await expect.element(screen.getByText("3 files", { exact: true })).toBeVisible();
   await expect.element(testLine).toBeVisible();
 });
 
@@ -459,7 +461,8 @@ it("keeps an unfinished inline comment when a background refresh changes another
   mocks.refreshed = true;
   await screen.rerender(reviewTab(1));
 
-  await expect.element(screen.getByText("4 files", { exact: true })).toBeVisible();
+  // early-2.generated.ts stays hidden by default.
+  await expect.element(screen.getByText("3 files", { exact: true })).toBeVisible();
   await expect.element(input()).toHaveValue("Unsent review note");
 });
 
@@ -518,7 +521,7 @@ it("keeps a later test file folded by hand through a refresh and bulk toggles wh
 
   // A refresh drops the loaded later page, so the bulk toggles below run without it.
   await screen.rerender(tab(1));
-  await expect.element(screen.getByText("1 test file hidden", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("1 file hidden", { exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "Collapse all files", exact: true }).click();
   await screen.getByRole("button", { name: "Expand all files", exact: true }).click();
   await loadNextPage();
