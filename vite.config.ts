@@ -7,6 +7,7 @@ import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
 import legacyMockSoupAllowlist from "./oxlint-plugin-t3code/legacy-mock-soup-allowlist.json" with { type: "json" };
 
 const TEST_EXCLUDE = [
+  "**/.direnv/**",
   "**/.repos/**",
   "**/.t3/**",
   "**/node_modules/**",
