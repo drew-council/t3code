@@ -280,6 +280,8 @@ let
     inherit version;
     src = "${src}/native/resource-monitor";
     cargoLock.lockFile = "${src}/native/resource-monitor/Cargo.lock";
+    # Shells out to the macOS ps and date, which the Nix build does not provide.
+    checkFlags = lib.optionals stdenv.hostPlatform.isDarwin [ "--skip=mac_process_identities" ];
     meta = meta // {
       description = "Native resource diagnostics sidecar for T3 Code";
       mainProgram = "t3-resource-monitor";
