@@ -17,6 +17,7 @@ import {
   HTML_RENDER_FULLSCREEN_PARAM,
 } from "@t3tools/shared/htmlRender";
 import { hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
+import { gcsMediaUrl } from "@t3tools/shared/mediaPreview";
 import {
   DESKTOP_READINESS_CHALLENGE_MAX_LENGTH,
   DESKTOP_READINESS_CHALLENGE_PARAM,
@@ -53,6 +54,7 @@ import { OtlpTracer, OtlpSerialization } from "effect/observability";
 
 import * as ServerConfig from "./config.ts";
 import { ASSET_ROUTE_PREFIX, readMcpAppHtml, resolveAsset } from "./assets/AssetAccess.ts";
+import { gcsMediaResponse } from "./assets/gcsMediaResponse.ts";
 import { sourceControlMediaResponse } from "./assets/sourceControlMediaResponse.ts";
 import { statMediaFile, streamMediaFile, type OpenMediaFile } from "./assets/MediaFile.ts";
 import {
@@ -737,6 +739,17 @@ export const layerAssetRoute = HttpRouter.add(
         headers,
         request.method === "HEAD" ? "HEAD" : "GET",
         asset.mimeType,
+      );
+    }
+    if (asset.kind === "source-control-media" && gcsMediaUrl(asset.url) !== null) {
+      return yield* gcsMediaResponse(asset.url, request.headers).pipe(
+        Effect.tapError((cause) => Effect.logWarning("Failed to fetch GCS media.", { cause })),
+        Effect.orElseSucceed(() =>
+          HttpServerResponse.empty({
+            status: 502,
+            headers: { "cache-control": "private, no-store", "x-content-type-options": "nosniff" },
+          }),
+        ),
       );
     }
     if (asset.kind === "source-control-media") {

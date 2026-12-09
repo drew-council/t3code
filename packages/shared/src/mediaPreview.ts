@@ -135,3 +135,30 @@ export function isWorkspaceAudioPreviewPath(path: string): boolean {
   const extensionIndex = path.lastIndexOf(".");
   return extensionIndex >= 0 && audioMimeTypeFromExtension(path.slice(extensionIndex)) !== null;
 }
+
+/**
+ * A Google Cloud Storage object behind Google sign-in, as a `storage.cloud.google.com` link names it.
+ * The environment fetches these with its own `gcloud` credential.
+ */
+export function gcsMediaUrl(
+  value: string,
+): { readonly fetchUrl: string; readonly fileName: string } | null {
+  const url = URL.parse(value);
+  if (
+    url === null ||
+    url.protocol !== "https:" ||
+    url.hostname !== "storage.cloud.google.com" ||
+    url.port !== "" ||
+    url.username !== "" ||
+    url.password !== ""
+  ) {
+    return null;
+  }
+  const [, bucket, ...object] = url.pathname.split("/");
+  const name = object.at(-1);
+  if (!bucket || !name) return null;
+  return {
+    fetchUrl: `https://storage.googleapis.com${url.pathname}`,
+    fileName: name.replace(/[^\w.-]/g, "_"),
+  };
+}

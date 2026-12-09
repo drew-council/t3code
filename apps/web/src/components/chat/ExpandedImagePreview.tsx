@@ -2,12 +2,14 @@ import type { SnapShotSource } from "@t3tools/contracts";
 
 import type { ComposerFileAttachment } from "../../composerDraftStore";
 import { type ChatFileAttachment, type ChatImageAttachment, isVideoAttachment } from "../../types";
-import type {
-  AssetCreateUrlResult,
-  AssetResource,
-  EnvironmentId,
-  ScopedThreadRef,
+import {
+  SOURCE_CONTROL_MEDIA_ASSET,
+  type AssetCreateUrlResult,
+  type AssetResource,
+  type EnvironmentId,
+  type ScopedThreadRef,
 } from "@t3tools/contracts";
+import { gcsMediaUrl } from "@t3tools/shared/mediaPreview";
 import { videoMimeType } from "@t3tools/shared/video";
 import { msg } from "gt-react";
 import { m } from "~/i18n/messages";
@@ -66,15 +68,22 @@ export async function resolveMarkdownMediaPreview(input: {
   const { kind, name, reference } = media;
   const relativePath = reference?.kind === "file" ? reference.relativePath : undefined;
 
+  let resource: AssetResource | null = null;
+  if (media.access === "environment") {
+    resource = media.resource;
+  } else if (media.access === "direct" && input.cwd && gcsMediaUrl(media.uri) !== null) {
+    // Google sign-in guards these, so the environment fetches them with its gcloud credential.
+    resource = { _tag: SOURCE_CONTROL_MEDIA_ASSET, cwd: input.cwd, url: media.uri };
+  }
   let src: string;
   let asset: MediaActionSource["asset"];
-  if (media.access === "direct") {
+  if (media.access === "direct" && resource === null) {
     src = resolveProtocolRelativeMediaUrl(media.uri);
   } else {
-    if (media.access === "unavailable" || !input.threadRef || !input.httpBaseUrl) {
+    if (resource === null || !input.threadRef || !input.httpBaseUrl) {
       throw new Error(m(msg("Reconnect to this environment and open the media again.")));
     }
-    asset = { environmentId: input.threadRef.environmentId, resource: media.resource };
+    asset = { environmentId: input.threadRef.environmentId, resource };
     const result = await input.createAssetUrl({
       environmentId: asset.environmentId,
       input: { resource: asset.resource },
