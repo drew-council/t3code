@@ -31,6 +31,7 @@ import {
   readImageDimensions,
   type ImageDimensions,
 } from "@t3tools/shared/imageDimensions";
+import { gcsMediaUrl } from "@t3tools/shared/mediaPreview";
 import { MCP_APP_MAX_HTML_BYTES } from "@t3tools/shared/mcpApp";
 import {
   isProjectFaviconPath,
@@ -966,6 +967,13 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
       break;
     }
     case SOURCE_CONTROL_MEDIA_ASSET: {
+      const gcs = gcsMediaUrl(input.resource.url);
+      if (gcs !== null) {
+        const { _tag, ...resource } = input.resource;
+        claims = { version: 1, kind: SOURCE_CONTROL_MEDIA_ASSET, ...resource, expiresAt };
+        fileName = gcs.fileName;
+        break;
+      }
       const media = sourceControlDefinitions.mediaUrl(input.resource.url);
       const drivers = yield* BuiltInDrivers.SourceControlDrivers;
       // A host whose driver is off cannot serve the signed URL; failing here lets clients load
